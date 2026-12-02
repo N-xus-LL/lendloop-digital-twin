@@ -16,6 +16,9 @@ import com.badlogic.gdx.maps.tiled.tiles.StaticTiledMapTile
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.ScreenUtils
+import com.badlogic.gdx.utils.viewport.FitViewport
+import com.badlogic.gdx.utils.viewport.ScreenViewport
+import com.badlogic.gdx.utils.viewport.Viewport
 import lendloop.core.locker.LockerLayer
 import lendloop.maps.input.CameraController
 import lendloop.maps.raster.dataclasses.Geolocation
@@ -29,6 +32,8 @@ class RasterMap : ApplicationAdapter(), InputProcessor {
     private lateinit var tiledMapRenderer: OrthogonalTiledMapRenderer
     private lateinit var camera: OrthographicCamera
     private lateinit var cameraController: CameraController
+    private var viewport: Viewport? = null
+    private var hudViewport: Viewport? = null
     private lateinit var mapTiles: List<Texture>
     private lateinit var beginTile: ZoomXY
     private val centerGeolocation = Geolocation(46.557636388845836, 15.64567869106685)
@@ -38,11 +43,14 @@ class RasterMap : ApplicationAdapter(), InputProcessor {
     override fun create() {
         shapeRenderer = ShapeRenderer()
         camera = OrthographicCamera().apply {
-            setToOrtho(false, Constants.MAP_WIDTH.toFloat(), Constants.MAP_HEIGHT.toFloat())
             position.set(Constants.MAP_WIDTH / 2f, Constants.MAP_HEIGHT / 2f, 0f)
             zoom = 0.75f
             update()
         }
+
+        viewport = ScreenViewport(camera)
+        hudViewport = FitViewport(Constants.HUD_WIDTH.toFloat(), Constants.HUD_HEIGHT.toFloat())
+
         cameraController = CameraController(camera)
         Gdx.input.inputProcessor = this
 
@@ -96,6 +104,7 @@ class RasterMap : ApplicationAdapter(), InputProcessor {
     override fun render() {
         ScreenUtils.clear(0f, 0f, 0f, 1f)
 
+        viewport?.apply()
         cameraController.update(Gdx.graphics.deltaTime)
         if (Gdx.input.isKeyJustPressed(Input.Keys.F)) lockerLayer.toggleAvailabilityFilter()
 
@@ -105,6 +114,13 @@ class RasterMap : ApplicationAdapter(), InputProcessor {
 
         drawMarkers()
         lockerLayer.render(camera, beginTile)
+    }
+
+    override fun resize(width: Int, height: Int) {
+        viewport?.update(width, height, false)
+        hudViewport?.update(width, height, false)
+        cameraController.clampPosition()
+        cameraController.updateMaxZoom()
     }
 
     private fun drawMarkers() {

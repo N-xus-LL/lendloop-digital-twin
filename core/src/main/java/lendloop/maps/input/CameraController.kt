@@ -7,6 +7,8 @@ import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.math.Vector3
 import lendloop.isDebug
 import lendloop.maps.raster.objects.Constants
+import kotlin.math.max
+import kotlin.math.min
 
 /**
  * Owns all camera navigation: keyboard movement, drag-pan, and cursor-anchored zoom.
@@ -25,8 +27,8 @@ class CameraController(
     private val camera: OrthographicCamera,
     private val worldWidth: Float = Constants.MAP_WIDTH.toFloat(),
     private val worldHeight: Float = Constants.MAP_HEIGHT.toFloat(),
-    private val minZoom: Float = 0.5f,
-    private val maxZoom: Float = 1f,
+    private val minZoom: Float = 0.4f,
+    private var maxZoom: Float = 1f,
     private val moveSpeed: Float = 500f,
     private val moveSpeedupFactor: Float = 5f,
     private val zoomSpeed: Float = 0.5f,
@@ -131,14 +133,15 @@ class CameraController(
     }
 
     private fun setZoom(target: Float) {
+        updateMaxZoom()
         val clamped = target.coerceIn(minZoom, maxZoom)
         if (camera.zoom == clamped) return
         camera.zoom = clamped
         clampPosition()
-        if (!isDebug) Gdx.app.log("CameraController", "cameraZoom = ${camera.zoom}")
+        if (isDebug) Gdx.app.log("CameraController", "cameraZoom = ${camera.zoom}")
     }
 
-    private fun clampPosition() {
+    public fun clampPosition() {
         val halfW = camera.viewportWidth  * camera.zoom / 2f
         val halfH = camera.viewportHeight * camera.zoom / 2f
 
@@ -151,6 +154,11 @@ class CameraController(
         camera.position.y =
             if (halfH * 2f >= worldHeight) worldHeight / 2f
             else camera.position.y.coerceIn(halfH, worldHeight - halfH)
+    }
+
+    public fun updateMaxZoom() {
+        maxZoom = min(worldWidth / camera.viewportWidth, worldHeight / camera.viewportHeight)
+        if (camera.zoom > maxZoom) camera.zoom = maxZoom
     }
 }
 

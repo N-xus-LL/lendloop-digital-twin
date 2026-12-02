@@ -4,9 +4,11 @@ import com.badlogic.gdx.ApplicationAdapter
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Input
 import com.badlogic.gdx.InputProcessor
+import com.badlogic.gdx.assets.AssetManager
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.OrthographicCamera
 import com.badlogic.gdx.graphics.Texture
+import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.maps.tiled.TiledMap
@@ -19,6 +21,7 @@ import com.badlogic.gdx.utils.ScreenUtils
 import com.badlogic.gdx.utils.viewport.FitViewport
 import com.badlogic.gdx.utils.viewport.ScreenViewport
 import com.badlogic.gdx.utils.viewport.Viewport
+import lendloop.core.assets.AssetDescriptors
 import lendloop.core.locker.LockerLayer
 import lendloop.maps.input.CameraController
 import lendloop.maps.raster.dataclasses.Geolocation
@@ -39,6 +42,8 @@ class RasterMap : ApplicationAdapter(), InputProcessor {
     private val centerGeolocation = Geolocation(46.557636388845836, 15.64567869106685)
     private val markerPosition = Vector2() // Reused per frame to avoid allocation in drawMarkers().
     private lateinit var lockerLayer: LockerLayer
+    private var assetManager: AssetManager? = null
+    private var batch: SpriteBatch? = null
 
     override fun create() {
         shapeRenderer = ShapeRenderer()
@@ -97,7 +102,13 @@ class RasterMap : ApplicationAdapter(), InputProcessor {
 
         tiledMapRenderer = OrthogonalTiledMapRenderer(tiledMap)
 
-        lockerLayer = LockerLayer(shapeRenderer, "http://127.0.0.1:8080")
+        batch = SpriteBatch()
+
+        assetManager = AssetManager()
+        assetManager!!.load(AssetDescriptors.MAP)
+        assetManager!!.finishLoading()
+
+        lockerLayer = LockerLayer(shapeRenderer, "http://127.0.0.1:8080", assetManager!!, batch!!, camera)
         lockerLayer.load()
     }
 
@@ -112,7 +123,7 @@ class RasterMap : ApplicationAdapter(), InputProcessor {
         tiledMapRenderer.setView(camera)
         tiledMapRenderer.render()
 
-        drawMarkers()
+        //drawMarkers()
         lockerLayer.render(camera, beginTile)
     }
 
@@ -136,6 +147,8 @@ class RasterMap : ApplicationAdapter(), InputProcessor {
         tiledMapRenderer.dispose()
         tiledMap.dispose()
         mapTiles.forEach { it.dispose() }
+        batch?.dispose()
+        assetManager?.dispose()
     }
 
 

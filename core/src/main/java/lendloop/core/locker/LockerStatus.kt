@@ -1,10 +1,13 @@
 package lendloop.core.locker
 
 import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.graphics.g2d.TextureAtlas
+import com.badlogic.gdx.graphics.g2d.TextureRegion
+import lendloop.core.assets.RegionNames
 
-enum class LockerStatus(val color: Color) {
-    AVAILABLE           (Color(0.2f, 0.9f, 0.3f, 1f)),   // green
-    PARTIALLY_AVAILABLE (Color(1.0f, 0.7f, 0.2f, 1f)),   // orange
-    FULL                (Color(0.9f, 0.2f, 0.2f, 1f)),   // red
-    EMPTY               (Color(0.5f, 0.5f, 0.5f, 1f));   // grey
+enum class LockerStatus(var regionName: String) {
+    AVAILABLE           (RegionNames.ICON_GREEN),
+    PARTIALLY_AVAILABLE (RegionNames.ICON_ORANGE),
+    FULL                (RegionNames.ICON_RED),
+    EMPTY               (RegionNames.ICON_BLACK);
 }

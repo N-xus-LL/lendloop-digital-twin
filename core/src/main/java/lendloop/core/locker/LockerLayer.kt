@@ -1,7 +1,9 @@
 package lendloop.core.locker
 
 import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.assets.AssetManager
 import com.badlogic.gdx.graphics.OrthographicCamera
+import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.math.Vector3
@@ -11,10 +13,13 @@ import lendloop.maps.raster.objects.MapRasterTiles
 
 class LockerLayer(
     shapeRenderer: ShapeRenderer,
-    baseUrl: String
+    baseUrl: String,
+    assetManager: AssetManager,
+    batch: SpriteBatch,
+    camera: OrthographicCamera
 ) {
     private val api = LockerApiClient(baseUrl)
-    private val renderer = LockerMarkerRenderer(shapeRenderer)
+    private val renderer = LockerMarkerRenderer(shapeRenderer, assetManager, batch, camera)
 
     /** Cache of pixel positions for the current beginTile, so hit tests don't recompute. */
     private val positions = ArrayList<Vector2>()

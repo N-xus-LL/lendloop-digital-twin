@@ -63,8 +63,8 @@ class StageManager(val stage: Stage, val assetManager: AssetManager, val lockerL
         infoPanel = Table(uiSkin)
         infoPanel.background = uiSkin.getDrawable("default-window")
 
-        title = Label("ye lockers", uiSkin)
-        description = Label("Station desc", uiSkin)
+        title = Label("Podrobnosti postaje", uiSkin)
+        description = Label("Izberite postajo na zemljevidu.", uiSkin)
 
         infoPanel.add(title).left().pad(10f)
         infoPanel.row()

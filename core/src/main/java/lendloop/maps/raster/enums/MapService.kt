@@ -1,6 +1,7 @@
 package lendloop.maps.raster.enums
 
 import java.net.URL
+import lendloop.maps.raster.objects.MapApiKeys
 
 enum class MapServiceVendor(
     val mapServiceURL: String,
@@ -12,7 +13,7 @@ enum class MapServiceVendor(
         mapServiceURL = "https://maps.geoapify.com/v1/tile/",
         tilesetID = "klokantech-basic",
         format = "@2x.png",
-        apiKey = ""
+        apiKey = MapApiKeys.read("GEOAPIFY_API_KEY")
     ) {
         override val token: String get() = "?&apiKey=$apiKey"
     },
@@ -20,7 +21,7 @@ enum class MapServiceVendor(
         mapServiceURL = "https://api.mapbox.com/v4/",
         tilesetID = "mapbox.satellite",
         format = "@2x.jpg90",
-        apiKey = "",
+        apiKey = MapApiKeys.read("MAPBOX_API_KEY"),
     ) {
         override val token: String get() = "?access_token=$apiKey"
     };

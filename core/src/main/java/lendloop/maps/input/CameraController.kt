@@ -7,7 +7,6 @@ import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.math.Vector3
 import lendloop.isDebug
 import lendloop.maps.raster.objects.Constants
-import kotlin.math.max
 import kotlin.math.min
 
 /**
@@ -36,6 +35,10 @@ class CameraController(
     private val scrollZoomStep: Float = 1.2f,
     private val clickDragThresholdPx: Float = 8f * Gdx.graphics.density,
 ) {
+    private var minX = 0f
+    private var minY = 0f
+    private var maxX = worldWidth
+    private var maxY = worldHeight
     private val tmp = Vector3()
     private val dragStartScreen = Vector2()
     private val lastWorld = Vector2()
@@ -95,9 +98,11 @@ class CameraController(
         }
 
         camera.unproject(tmp.set(screenX.toFloat(), screenY.toFloat(), 0f))
-        val x = Gdx.input.deltaX.toFloat()
-        val y = Gdx.input.deltaY.toFloat()
-        camera.translate(-x, y)
+        camera.translate(lastWorld.x - tmp.x, lastWorld.y - tmp.y)
+        clampPosition()
+        camera.update()
+        camera.unproject(tmp.set(screenX.toFloat(), screenY.toFloat(), 0f))
+        lastWorld.set(tmp.x, tmp.y)
     }
 
     /**
@@ -134,30 +139,43 @@ class CameraController(
 
     private fun setZoom(target: Float) {
         updateMaxZoom()
-        val clamped = target.coerceIn(minZoom, maxZoom)
+        val clamped = target.coerceIn(min(minZoom, maxZoom), maxZoom)
         if (camera.zoom == clamped) return
         camera.zoom = clamped
         clampPosition()
         if (isDebug) Gdx.app.log("CameraController", "cameraZoom = ${camera.zoom}")
     }
 
-    public fun clampPosition() {
+    /** Restrict navigation to a rectangle whose tiles have all been loaded. */
+    fun setLoadedBounds(left: Float, bottom: Float, right: Float, top: Float) {
+        require(right > left && top > bottom)
+        minX = left
+        minY = bottom
+        maxX = right
+        maxY = top
+        clampPosition()
+    }
+
+    fun clampPosition() {
+        // Clamp zoom first, especially after resizing to a larger window.
+        updateMaxZoom()
         val halfW = camera.viewportWidth  * camera.zoom / 2f
         val halfH = camera.viewportHeight * camera.zoom / 2f
 
         // If the viewport is wider/taller than the world at this zoom, the
         // `coerceIn(min, max)` range would be inverted; center instead.
         camera.position.x =
-            if (halfW * 2f >= worldWidth)  worldWidth / 2f
-            else camera.position.x.coerceIn(halfW, worldWidth - halfW)
+            if (halfW * 2f >= maxX - minX) (minX + maxX) / 2f
+            else camera.position.x.coerceIn(minX + halfW, maxX - halfW)
 
         camera.position.y =
-            if (halfH * 2f >= worldHeight) worldHeight / 2f
-            else camera.position.y.coerceIn(halfH, worldHeight - halfH)
+            if (halfH * 2f >= maxY - minY) (minY + maxY) / 2f
+            else camera.position.y.coerceIn(minY + halfH, maxY - halfH)
     }
 
-    public fun updateMaxZoom() {
-        maxZoom = min(worldWidth / camera.viewportWidth, worldHeight / camera.viewportHeight)
+    fun updateMaxZoom() {
+        if (camera.viewportWidth <= 0f || camera.viewportHeight <= 0f) return
+        maxZoom = min((maxX - minX) / camera.viewportWidth, (maxY - minY) / camera.viewportHeight)
         if (camera.zoom > maxZoom) camera.zoom = maxZoom
     }
 }

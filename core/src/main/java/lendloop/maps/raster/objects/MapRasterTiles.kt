@@ -9,13 +9,55 @@ import kotlin.math.*
 import lendloop.isDebug
 import lendloop.maps.raster.dataclasses.ZoomXY
 import lendloop.maps.raster.enums.MapServiceVendor
+import java.io.File
+import java.io.IOException
+import java.net.HttpURLConnection
 
 object MapRasterTiles {
     private       val vendor: MapServiceVendor = MapServiceVendor.GEOAPIFY
             const val TILE_SIZE: Int = 512  // @2x in MapService.FORMAT means higher DPI; image is 512px, else 256px
 
-    private fun fetchTileByteArray(path: String): ByteArray = vendor.buildURL(path).readBytes()
-    private fun getTexture(array: ByteArray): Texture = Texture(Pixmap(array, 0, array.size))
+    val cacheDirectory: File = File(
+        System.getProperty("user.home"),
+        ".lendloop/tile-cache/${vendor.name}/${vendor.tilesetID}/${vendor.format.replace(Regex("[^a-zA-Z0-9]"), "_")}"
+    )
+    private val cache by lazy { TileCache(cacheDirectory, ::downloadTile, ::isValidTile) }
+
+    private fun downloadTile(path: String): ByteArray {
+        if (vendor.apiKey.isBlank()) {
+            throw IOException("Manjka ${vendor.name}_API_KEY v datoteki .env ali okolju.")
+        }
+        val connection = vendor.buildURL(path).openConnection() as HttpURLConnection
+        connection.connectTimeout = 10_000
+        connection.readTimeout = 10_000
+        try {
+            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+                val reason = when (connection.responseCode) {
+                    401, 403 -> "Dostop do zemljevida je zavrnjen. Preverite API kljuc."
+                    429 -> "Dosezena je omejitev zahtevkov za zemljevid. Poskusite pozneje."
+                    else -> "Streznik zemljevida je vrnil napako HTTP ${connection.responseCode}."
+                }
+                throw IOException(reason)
+            }
+            return connection.inputStream.use { it.readBytes() }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun isValidTile(bytes: ByteArray): Boolean = try {
+        val pixmap = Pixmap(bytes, 0, bytes.size)
+        try { pixmap.width == TILE_SIZE && pixmap.height == TILE_SIZE }
+        finally { pixmap.dispose() }
+    } catch (_: Exception) { false }
+
+    fun fetchTileByteArray(path: String): ByteArray = cache.get(path)
+
+    // Textures must be created on the render thread; downloading/decoding may run in a worker.
+    fun getTexture(array: ByteArray): Texture {
+        val pixmap = Pixmap(array, 0, array.size)
+        return try { Texture(pixmap) } finally { pixmap.dispose() }
+    }
     private fun getRasterTile(zoom: Int, x: Int, y: Int): Texture = getTexture(fetchTileByteArray("$zoom/$x/$y"))
     // fun getRasterTile(zoom: Int): Texture = getTexture(fetchTitleByteArray("$zoom"))
 

@@ -8,6 +8,8 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.math.Vector3
 import lendloop.core.api.LockerApiClient
+import lendloop.core.ui.StageManager
+import lendloop.maps.raster.RasterMap
 import lendloop.maps.raster.dataclasses.ZoomXY
 import lendloop.maps.raster.objects.MapRasterTiles
 
@@ -30,6 +32,7 @@ class LockerLayer(
 
     /** Callback for the UI when a marker is clicked. */
     var onStationSelected: ((LockerStation) -> Unit)? = null
+    var onStationDeselected: (() -> Unit)? = null
 
 
     fun load(availableOnly: Boolean = availableOnlyFilter) {
@@ -71,6 +74,9 @@ class LockerLayer(
                 )
                 onStationSelected?.invoke(station)
             })
+        }
+        if (best == null) {
+            onStationDeselected?.invoke()
         }
     }
 

@@ -11,5 +11,8 @@ class AssetDescriptors private constructor() {
     companion object {
         val MAP: AssetDescriptor<TextureAtlas?> =
             AssetDescriptor<TextureAtlas?>(AssetPaths.MAP, TextureAtlas::class.java)
+
+        val UI_SKIN: AssetDescriptor<TextureAtlas?> =
+            AssetDescriptor<TextureAtlas?>(AssetPaths.UI_SKIN, TextureAtlas::class.java)
     }
 }

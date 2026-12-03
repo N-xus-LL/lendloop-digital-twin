@@ -3,6 +3,7 @@ package lendloop.maps.raster
 import com.badlogic.gdx.ApplicationAdapter
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Input
+import com.badlogic.gdx.InputMultiplexer
 import com.badlogic.gdx.InputProcessor
 import com.badlogic.gdx.assets.AssetManager
 import com.badlogic.gdx.graphics.Color
@@ -17,12 +18,19 @@ import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer
 import com.badlogic.gdx.maps.tiled.tiles.StaticTiledMapTile
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.math.Vector3
+import com.badlogic.gdx.scenes.scene2d.Stage
+import com.badlogic.gdx.scenes.scene2d.ui.Label
+import com.badlogic.gdx.scenes.scene2d.ui.Skin
+import com.badlogic.gdx.scenes.scene2d.ui.Table
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton
+import com.badlogic.gdx.scenes.scene2d.ui.TextField
 import com.badlogic.gdx.utils.ScreenUtils
 import com.badlogic.gdx.utils.viewport.FitViewport
 import com.badlogic.gdx.utils.viewport.ScreenViewport
 import com.badlogic.gdx.utils.viewport.Viewport
 import lendloop.core.assets.AssetDescriptors
 import lendloop.core.locker.LockerLayer
+import lendloop.core.ui.StageManager
 import lendloop.maps.input.CameraController
 import lendloop.maps.raster.dataclasses.Geolocation
 import lendloop.maps.raster.dataclasses.ZoomXY
@@ -36,7 +44,8 @@ class RasterMap : ApplicationAdapter(), InputProcessor {
     private lateinit var camera: OrthographicCamera
     private lateinit var cameraController: CameraController
     private var viewport: Viewport? = null
-    private var hudViewport: Viewport? = null
+    private var uiViewport: Viewport? = null
+    private var stageManager: StageManager? = null
     private lateinit var mapTiles: List<Texture>
     private lateinit var beginTile: ZoomXY
     private val centerGeolocation = Geolocation(46.557636388845836, 15.64567869106685)
@@ -53,11 +62,18 @@ class RasterMap : ApplicationAdapter(), InputProcessor {
             update()
         }
 
+        assetManager = AssetManager()
+        assetManager!!.load(AssetDescriptors.MAP)
+        assetManager!!.load(AssetDescriptors.UI_SKIN)
+        assetManager!!.load("skin/uiskin.json", Skin::class.java)
+        assetManager!!.finishLoading()
+
+        batch = SpriteBatch()
+
         viewport = ScreenViewport(camera)
-        hudViewport = FitViewport(Constants.HUD_WIDTH.toFloat(), Constants.HUD_HEIGHT.toFloat())
+        uiViewport = ScreenViewport()
 
         cameraController = CameraController(camera)
-        Gdx.input.inputProcessor = this
 
         try {
             val centerTile = MapRasterTiles.getTileNumber(
@@ -102,21 +118,26 @@ class RasterMap : ApplicationAdapter(), InputProcessor {
 
         tiledMapRenderer = OrthogonalTiledMapRenderer(tiledMap)
 
-        batch = SpriteBatch()
-
-        assetManager = AssetManager()
-        assetManager!!.load(AssetDescriptors.MAP)
-        assetManager!!.finishLoading()
-
         lockerLayer = LockerLayer(shapeRenderer, "http://127.0.0.1:8080", assetManager!!, batch!!, camera)
         lockerLayer.load()
+
+        stageManager = StageManager(Stage(uiViewport, batch), assetManager!!, lockerLayer)
+        stageManager?.createStage()
+
+        val inputMultiplexer = InputMultiplexer()
+
+        inputMultiplexer.addProcessor(stageManager!!.stage)
+        inputMultiplexer.addProcessor(this)
+
+        Gdx.input.inputProcessor = inputMultiplexer
     }
 
     override fun render() {
         ScreenUtils.clear(0f, 0f, 0f, 1f)
+        val delta = Gdx.graphics.deltaTime
 
         viewport?.apply()
-        cameraController.update(Gdx.graphics.deltaTime)
+        cameraController.update(delta)
         if (Gdx.input.isKeyJustPressed(Input.Keys.F)) lockerLayer.toggleAvailabilityFilter()
 
         camera.update()
@@ -125,11 +146,14 @@ class RasterMap : ApplicationAdapter(), InputProcessor {
 
         //drawMarkers()
         lockerLayer.render(camera, beginTile)
+
+        uiViewport?.apply()
+        stageManager?.render(delta)
     }
 
     override fun resize(width: Int, height: Int) {
         viewport?.update(width, height, false)
-        hudViewport?.update(width, height, false)
+        uiViewport?.update(width, height, true)
         cameraController.clampPosition()
         cameraController.updateMaxZoom()
     }
@@ -149,6 +173,7 @@ class RasterMap : ApplicationAdapter(), InputProcessor {
         mapTiles.forEach { it.dispose() }
         batch?.dispose()
         assetManager?.dispose()
+        stageManager?.dispose()
     }
 
 

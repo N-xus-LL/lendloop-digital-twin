@@ -29,6 +29,7 @@ class LockerLayer(
     private var availableOnlyFilter = false
 
     val stations: List<LockerStation> get() = renderer.stations
+    val isAvailabilityFilterActive: Boolean get() = availableOnlyFilter
 
     /** Callback for the UI when a marker is clicked. */
     var onStationSelected: ((LockerStation) -> Unit)? = null

@@ -117,7 +117,7 @@ class RasterMap : ApplicationAdapter(), InputProcessor {
         loadingLabel.setAlignment(Align.center)
         val loadingTable = Table().apply {
             setFillParent(true)
-            bottom().pad(16f)
+            top().padTop(110f).padLeft(24f).padRight(24f)
             touchable = Touchable.disabled
             add(loadingLabel).growX()
         }
